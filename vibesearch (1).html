@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>VibeSearch — Discover Images</title>
+  <style>
+    :root{font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#172033;background:#fff}
+    *{box-sizing:border-box}body{margin:0}
+    header{height:72px;display:flex;align-items:center;justify-content:space-between;padding:0 6%;border-bottom:1px solid #edf0f5}
+    .brand{font-size:25px;font-weight:850;letter-spacing:-1px;color:#1769e8}.brand span{color:#f04b45}
+    .tag{font-size:13px;color:#667085}
+    main{max-width:1120px;margin:62px auto;padding:0 22px;text-align:center}
+    .mark{font-size:48px;margin-bottom:8px}
+    h1{font-size:clamp(38px,7vw,64px);letter-spacing:-2.5px;margin:0;color:#1769e8}
+    h1 span{color:#f04b45}
+    .sub{color:#667085;margin:12px 0 28px}
+    form{max-width:760px;margin:0 auto;display:flex;padding:7px;border:1px solid #dce2ec;border-radius:50px;box-shadow:0 8px 28px #15284b12}
+    input{flex:1;min-width:0;border:0;outline:0;padding:13px 18px;font-size:16px;border-radius:40px}
+    button{border:0;border-radius:40px;background:#1769e8;color:white;font-weight:700;padding:0 27px;font-size:15px;cursor:pointer}
+    button:disabled{opacity:.6;cursor:wait}
+    .chips{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:22px 0 48px}
+    .chip{background:#f5f7fb;color:#344054;padding:9px 16px;border-radius:30px;cursor:pointer;font-size:14px;border:1px solid #e9edf4}
+    .section{text-align:left}.section h2{font-size:20px;margin-bottom:16px}
+    #status{color:#667085;text-align:center;margin:22px 0}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
+    .item{overflow:hidden;border:1px solid #edf0f5;border-radius:15px;background:#fff;text-align:left}
+    .item img{width:100%;height:190px;object-fit:cover;display:block;background:#f2f4f7}
+    .info{padding:11px 12px}.info a{color:#243047;text-decoration:none;font-weight:650;font-size:14px}
+    .credit{font-size:11px;color:#7a8495;margin-top:6px}
+    footer{margin:60px 0 25px;color:#8791a2;font-size:12px}
+    @media(max-width:600px){header{padding:0 18px}.tag{display:none}main{margin:40px auto}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.item img{height:145px}.info{padding:9px}.info a{font-size:12px}}
+  </style>
+</head>
+<body>
+<header><div class="brand">Vibe<span>Search</span></div><div class="tag">Search · Discover · Explore</div></header>
+<main>
+  <div class="mark">📸</div>
+  <h1>Vibe<span>Search</span></h1>
+  <p class="sub">Discover amazing images from around the world.</p>
+  <form id="searchForm">
+    <input id="query" type="search" placeholder="Search images — nature, anime, cars..." aria-label="Search images" required>
+    <button id="searchBtn" type="submit">Search</button>
+  </form>
+  <div class="chips">
+    <button class="chip" type="button" data-q="nature">🌿 Nature</button>
+    <button class="chip" type="button" data-q="anime">⭐ Anime</button>
+    <button class="chip" type="button" data-q="wallpaper">🖼️ Wallpaper</button>
+    <button class="chip" type="button" data-q="animals">🐾 Animals</button>
+    <button class="chip" type="button" data-q="sunset">🌅 Sunset</button>
+    <button class="chip" type="button" data-q="cars">🚘 Cars</button>
+  </div>
+  <section class="section"><h2 id="heading">Explore images</h2><div id="status">Choose a category or search for an image.</div><div class="grid" id="results"></div></section>
+  <footer>VibeSearch · Free image discovery powered by Wikimedia Commons. Check each image's license before reuse.</footer>
+</main>
+<script>
+const form=document.querySelector('#searchForm'),input=document.querySelector('#query'),grid=document.querySelector('#results'),status=document.querySelector('#status'),heading=document.querySelector('#heading'),btn=document.querySelector('#searchBtn');
+async function searchImages(term){
+  const q=term.trim(); if(!q)return;
+  input.value=q;heading.textContent='Results for “'+q+'”';grid.innerHTML='';status.textContent='Searching images…';btn.disabled=true;
+  try{
+    const params=new URLSearchParams({action:'query',format:'json',origin:'*',generator:'search',gsrsearch:q+' filetype:bitmap',gsrnamespace:'6',gsrlimit:'30',prop:'imageinfo',iiprop:'url|extmetadata',iiurlwidth:'480'});
+    const res=await fetch('https://commons.wikimedia.org/w/api.php?'+params);
+    if(!res.ok)throw new Error('Request failed');
+    const data=await res.json();const pages=Object.values(data.query?.pages||{});
+    if(!pages.length){status.textContent='No images found. Try another search.';return;}
+    status.textContent=pages.length+' images found';
+    for(const page of pages){
+      const info=page.imageinfo?.[0];if(!info)continue;
+      const card=document.createElement('article');card.className='item';
+      const link=document.createElement('a');link.href=info.descriptionurl||info.url;link.target='_blank';link.rel='noopener noreferrer';
+      const img=document.createElement('img');img.src=info.thumburl||info.url;img.alt=page.title.replace('File:','');img.loading='lazy';
+      link.appendChild(img);card.appendChild(link);
+      const box=document.createElement('div');box.className='info';
+      const title=document.createElement('a');title.href=info.descriptionurl||info.url;title.target='_blank';title.rel='noopener noreferrer';title.textContent=page.title.replace(/^File:/,'');box.appendChild(title);
+      const credit=document.createElement('div');credit.className='credit';credit.textContent='Open image details for creator and license';box.appendChild(credit);
+      card.appendChild(box);grid.appendChild(card);
+    }
+  }catch(e){status.textContent='Could not load images. Check your internet connection and try again.';}
+  finally{btn.disabled=false;}
+}
+form.addEventListener('submit',e=>{e.preventDefault();searchImages(input.value)});
+document.querySelectorAll('[data-q]').forEach(b=>b.addEventListener('click',()=>searchImages(b.dataset.q)));
+</script>
+</body>
+</html>
